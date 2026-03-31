@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GHOME Image Studio v2</title>
+
+<!-- PWA: iPhone Home Screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GHOME Studio">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1A1A1A">
+
+<!-- App Icon cho iPhone (dùng logo GHOME) -->
+<link rel="apple-touch-icon" href="https://i.ibb.co/ZzXfFqc2/logo-drive-ghomes-vn-00.png">
+<link rel="apple-touch-icon" sizes="120x120" href="https://i.ibb.co/ZzXfFqc2/logo-drive-ghomes-vn-00.png">
+<link rel="apple-touch-icon" sizes="152x152" href="https://i.ibb.co/ZzXfFqc2/logo-drive-ghomes-vn-00.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://i.ibb.co/ZzXfFqc2/logo-drive-ghomes-vn-00.png">
+<link rel="icon" href="https://i.ibb.co/ZzXfFqc2/logo-drive-ghomes-vn-00.png">
+
+<!-- Web App Manifest (inline via blob) -->
+<script>
+(function(){
+  var manifest = {
+    name: "GHOME Image Studio v2",
+    short_name: "GHOME Studio",
+    description: "AI Marketing Pipeline cho bất động sản",
+    start_url: ".",
+    display: "standalone",
+    background_color: "#111111",
+    theme_color: "#1A1A1A",
+    orientation: "portrait-primary",
+    icons: [
+      { src: "https://i.ibb.co/ZzXfFqc2/logo-drive-ghomes-vn-00.png", sizes: "192x192", type: "image/png" },
+      { src: "https://i.ibb.co/ZzXfFqc2/logo-drive-ghomes-vn-00.png", sizes: "512x512", type: "image/png" }
+    ]
+  };
+  var blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+  var url = URL.createObjectURL(blob);
+  var link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = url;
+  document.currentScript.parentNode.insertBefore(link, document.currentScript);
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--gold:#C8A84E;--gold-light:#E8D48B;--gold-dark:#9A7B2F;--dark:#1A1A1A;--darker:#111;--surface:#232323;--surface2:#2A2A2A;--border:#333;--text:#F0F0F0;--text-muted:#888;--red:#C0392B;--red-light:#E74C3C;--green:#27AE60;--r:12px;--rlg:16px}
+body{font-family:'Be Vietnam Pro',sans-serif;background:var(--darker);color:var(--text);min-height:100vh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+
+/* HEADER */
+.hdr{background:linear-gradient(135deg,var(--dark),#1E1B14);border-bottom:1px solid var(--gold-dark);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.hdr-brand{display:flex;align-items:center;gap:12px}
+.hdr-logo{width:40px;height:40px;border-radius:8px;object-fit:contain}
+.hdr-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;background:linear-gradient(90deg,var(--gold-light),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr-sub{font-size:10px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase}
+.hdr-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.api-input{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-size:12px;width:240px;font-family:monospace}
+.api-input:focus{outline:none;border-color:var(--gold)}
+.api-dot{width:10px;height:10px;border-radius:50%;background:var(--red);transition:.3s}
+.api-dot.on{background:var(--green)}
+.model-tag{font-size:10px;padding:4px 8px;border-radius:5px;background:rgba(200,168,78,.12);color:var(--gold);border:1px solid rgba(200,168,78,.2)}
+
+/* LAYOUT */
+.app{display:flex;flex:1;overflow:hidden}
+.sidebar{width:260px;background:var(--dark);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.sb-section{padding:16px;border-bottom:1px solid var(--border)}
+.sb-title{font-size:12px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.sb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sb-thumb{width:100%;aspect-ratio:1;border-radius:6px;border:1px solid var(--border);cursor:pointer;overflow:hidden;position:relative;transition:.2s}
+.sb-thumb:hover{border-color:var(--gold)}
+.sb-thumb.selected{border:2px solid var(--gold);box-shadow:0 0 8px rgba(200,168,78,.3)}
+.sb-thumb img{width:100%;height:100%;object-fit:cover}
+.sb-thumb .del{position:absolute;top:2px;right:2px;width:18px;height:18px;background:rgba(0,0,0,.7);border:none;color:#fff;font-size:10px;border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center}
+.sb-thumb:hover .del{display:flex}
+.sb-empty{font-size:11px;color:var(--text-muted);text-align:center;padding:12px}
+.sb-add{width:100%;aspect-ratio:1;border-radius:6px;border:2px dashed var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--text-muted);transition:.2s}
+.sb-add:hover{border-color:var(--gold);color:var(--gold)}
+
+/* MAIN AREA */
+.main{flex:1;display:flex;flex-direction:column;overflow-y:auto}
+
+/* STEPS INDICATOR */
+.steps{display:flex;align-items:center;justify-content:center;gap:0;padding:20px 24px 12px;background:var(--dark);border-bottom:1px solid var(--border)}
+.step-item{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 16px;border-radius:8px;transition:.2s;font-size:13px;color:var(--text-muted)}
+.step-item:hover{background:var(--surface)}
+.step-item.active{color:var(--gold);font-weight:600}
+.step-item.done{color:var(--green)}
+.step-num{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;transition:.2s}
+.step-item.active .step-num{border-color:var(--gold);color:var(--gold);background:rgba(200,168,78,.1)}
+.step-item.done .step-num{border-color:var(--green);background:var(--green);color:#fff}
+.step-connector{width:40px;height:2px;background:var(--border);margin:0 4px}
+.step-connector.done{background:var(--green)}
+
+/* STEP PANELS */
+.step-panel{display:none;padding:24px;flex:1}
+.step-panel.active{display:flex;gap:24px}
+.col-left{flex:1;min-width:0}
+.col-right{width:400px;flex-shrink:0;position:relative}
+
+/* REUSABLE COMPONENTS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);overflow:hidden}
+.card-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:15px;font-weight:600}
+.card-badge{font-size:10px;padding:3px 8px;border-radius:12px;background:rgba(200,168,78,.15);color:var(--gold);font-weight:500}
+.card-body{padding:20px}
+
+.upload-zone{border:2px dashed var(--border);border-radius:var(--r);padding:32px 16px;text-align:center;cursor:pointer;transition:.3s;position:relative;overflow:hidden}
+.upload-zone:hover{border-color:var(--gold);background:rgba(200,168,78,.03)}
+.upload-zone.has-image{padding:0;border-style:solid;border-color:var(--gold-dark)}
+.upload-zone.has-image img{width:100%;display:block;border-radius:calc(var(--r) - 2px)}
+.upload-icon{font-size:36px;margin-bottom:8px;opacity:.4}
+.upload-text{font-size:13px;color:var(--text-muted)}
+.upload-hint{font-size:11px;color:var(--text-muted);opacity:.5;margin-top:4px}
+.upload-zone .rm{position:absolute;top:6px;right:6px;width:28px;height:28px;background:rgba(0,0,0,.7);border:none;color:#fff;border-radius:50%;cursor:pointer;font-size:14px;display:none;align-items:center;justify-content:center}
+.upload-zone.has-image .rm{display:flex}
+
+.form-label{font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:6px;display:block}
+.form-textarea{width:100%;background:var(--dark);border:1px solid var(--border);border-radius:var(--r);padding:12px;color:var(--text);font-family:inherit;font-size:13px;resize:vertical;min-height:80px;line-height:1.5}
+.form-textarea:focus{outline:none;border-color:var(--gold)}
+.form-textarea::placeholder{color:var(--text-muted);opacity:.5}
+.form-group{margin-bottom:16px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{padding:5px 12px;border-radius:16px;font-size:11px;background:var(--dark);border:1px solid var(--border);color:var(--text-muted);cursor:pointer;transition:.2s;user-select:none}
+.chip:hover{border-color:var(--gold);color:var(--gold)}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+
+.btn{padding:12px 24px;border-radius:var(--r);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-dark));color:var(--dark);width:100%}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(200,168,78,.25)}
+.btn-gold:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-out{background:transparent;border:1px solid var(--border);color:var(--text);padding:8px 16px;font-size:12px}
+.btn-out:hover{border-color:var(--gold)}
+.btn-dl{background:rgba(39,174,96,.12);color:var(--green);border:1px solid rgba(39,174,96,.25);padding:8px 16px;font-size:12px}
+.btn-dl:hover{background:rgba(39,174,96,.2)}
+.btn-next{background:var(--gold);color:var(--dark);padding:10px 20px;font-size:13px;font-weight:600;border-radius:8px;margin-top:12px}
+
+.result-area{min-height:200px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.result-placeholder{text-align:center;color:var(--text-muted);opacity:.4}
+.result-placeholder-icon{font-size:48px;margin-bottom:6px}
+.result-image{width:100%;border-radius:var(--r);display:block}
+.result-actions{display:flex;gap:8px;width:100%;flex-wrap:wrap}
+
+.loading-overlay{position:absolute;inset:0;background:rgba(17,17,17,.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:10;border-radius:var(--rlg)}
+.loading-overlay.active{display:flex}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:13px;color:var(--gold-light);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+
+.error-msg{background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.3);border-radius:var(--r);padding:10px 14px;color:var(--red-light);font-size:12px;margin-top:10px;display:none}
+.error-msg.show{display:block}
+
+.info-box{background:rgba(200,168,78,.06);border:1px solid rgba(200,168,78,.15);border-radius:var(--r);padding:12px;margin-bottom:16px;font-size:12px;color:var(--text-muted);line-height:1.5}
+.info-box b{color:var(--gold)}
+
+.status-log{position:fixed;bottom:12px;right:12px;z-index:200;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.status-toast{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:11px;color:var(--text-muted);max-width:320px;animation:slideIn .3s;pointer-events:auto;transition:opacity .3s}
+.status-toast.warn{border-color:rgba(231,196,60,.4);color:#E7C43C}
+.status-toast.success{border-color:rgba(39,174,96,.4);color:var(--green)}
+.status-toast.error{border-color:rgba(231,76,60,.4);color:var(--red-light)}
+@keyframes slideIn{from{transform:translateX(80px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* RESPONSIVE */
+@media(max-width:1000px){
+  .app{flex-direction:column}
+  .sidebar{width:100%;flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--border)}
+  .sb-section{min-width:200px}
+  .step-panel.active{flex-direction:column}
+  .col-right{width:100%}
+}
+@media(max-width:700px){
+  .hdr{flex-direction:column;gap:8px;padding:12px}
+  .steps{padding:12px;gap:0}
+  .step-item{padding:6px 8px;font-size:11px}
+  .step-connector{width:20px}
+  .col-right{width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-brand">
+    <img class="hdr-logo" src="https://i.ibb.co/ZzXfFqc2/logo-drive-ghomes-vn-00.png" alt="GH">
+    <div>
+      <div class="hdr-title">GHOME Image Studio v2</div>
+      <div class="hdr-sub">AI Marketing Pipeline</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="model-tag">gemini-3.1-flash-image</span>
+    <input type="password" id="apiKey" class="api-input" value="AIzaSyDnG_dKqMt1powX-6D8QHTBh9iZaz2RCW8" placeholder="API Key...">
+    <div class="api-dot" id="apiDot"></div>
+  </div>
+</header>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-section">
+    <div class="sb-title">👤 Thư viện nhân vật <span id="charCount" style="font-weight:400;color:var(--text-muted)">0</span></div>
+    <div class="sb-grid" id="charGrid"></div>
+    <div class="sb-empty" id="charEmpty">Tạo ảnh ở Bước 1, bấm "Lưu vào thư viện"</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-title">🎨 Thư viện template <span id="tplCount" style="font-weight:400;color:var(--text-muted)">0</span></div>
+    <div class="sb-grid" id="tplGrid"></div>
+    <div style="margin-top:6px">
+      <div class="sb-add" id="tplAddBtn" onclick="document.getElementById('tplAddFile').click()">+</div>
+      <input type="file" id="tplAddFile" accept="image/*" style="display:none" onchange="addTemplate(this)">
+    </div>
+    <div class="sb-empty" id="tplEmpty">Bấm + để upload poster/banner mẫu</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-title">📂 Lịch sử <span id="histCount" style="font-weight:400;color:var(--text-muted)">0</span></div>
+    <div class="sb-grid" id="histGrid"></div>
+    <div class="sb-empty" id="histEmpty">Kết quả sẽ tự lưu vào đây</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- STEP INDICATOR -->
+<div class="steps">
+  <div class="step-item active" id="si1" onclick="goStep(1)"><div class="step-num">1</div> Tạo ảnh</div>
+  <div class="step-connector" id="sc1"></div>
+  <div class="step-item" id="si2" onclick="goStep(2)"><div class="step-num">2</div> Ghép template</div>
+  <div class="step-connector" id="sc2"></div>
+  <div class="step-item" id="si3" onclick="goStep(3)"><div class="step-num">3</div> Chỉnh sửa & xuất</div>
+</div>
+
+<!-- ====== STEP 1 ====== -->
+<div class="step-panel active" id="sp1">
+  <div class="col-left">
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">📸 Tạo ảnh chuyên viên BĐS</span><span class="card-badge">Bước 1</span></div>
+      <div class="card-body">
+        <div class="info-box"><b>Upload ảnh chân dung</b> → AI tạo ảnh chuyên nghiệp phong cách sale BĐS cao cấp TPHCM. Không có chữ trong ảnh.</div>
+        <div class="upload-zone" id="s1Upload" onclick="document.getElementById('s1File').click()">
+          <div class="upload-icon">📷</div>
+          <div class="upload-text">Chọn ảnh hoặc kéo thả</div>
+          <div class="upload-hint">JPG, PNG — ảnh rõ mặt</div>
+          <button class="rm" onclick="event.stopPropagation();clearUpload('s1')">&times;</button>
+        </div>
+        <input type="file" id="s1File" accept="image/*" style="display:none" onchange="doUpload(this,'s1')">
+
+        <div class="form-group" style="margin-top:16px">
+          <label class="form-label">👔 Nam</label>
+          <div class="chips" id="maleChips">
+            <span class="chip" onclick="pickStyle(this)">Suit đen + cà vạt đỏ đô</span>
+            <span class="chip" onclick="pickStyle(this)">Suit xám đậm 3 mảnh</span>
+            <span class="chip" onclick="pickStyle(this)">Suit navy + cà vạt vàng gold</span>
+            <span class="chip" onclick="pickStyle(this)">Blazer navy + quần kaki be</span>
+            <span class="chip" onclick="pickStyle(this)">Sơ mi trắng xắn tay + quần âu</span>
+            <span class="chip" onclick="pickStyle(this)">Sơ mi xanh nhạt + vest be</span>
+            <span class="chip" onclick="pickStyle(this)">Polo cao cấp + quần âu</span>
+            <span class="chip" onclick="pickStyle(this)">Vest đỏ burgundy nổi bật</span>
+            <span class="chip" onclick="pickStyle(this)">Suit kem sáng mùa hè</span>
+            <span class="chip" onclick="pickStyle(this)">Suit caro xám nhạt sang trọng</span>
+            <span class="chip" onclick="pickStyle(this)">Áo gile xám + sơ mi trắng</span>
+            <span class="chip" onclick="pickStyle(this)">Sơ mi hồng pastel + navy</span>
+            <span class="chip" onclick="pickStyle(this)">Blazer nâu đất + sơ mi trắng</span>
+            <span class="chip" onclick="pickStyle(this)">Suit xanh đen slim-fit</span>
+            <span class="chip" onclick="pickStyle(this)">Blazer đen + quần âu xám</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">👗 Nữ</label>
+          <div class="chips" id="femaleChips">
+            <span class="chip" onclick="pickStyle(this)">Blazer đen + váy bút chì</span>
+            <span class="chip" onclick="pickStyle(this)">Suit trắng thanh lịch</span>
+            <span class="chip" onclick="pickStyle(this)">Blazer pastel hồng nhạt</span>
+            <span class="chip" onclick="pickStyle(this)">Blazer đỏ đô quyền lực</span>
+            <span class="chip" onclick="pickStyle(this)">Blazer navy + quần be</span>
+            <span class="chip" onclick="pickStyle(this)">Đầm công sở navy cổ V</span>
+            <span class="chip" onclick="pickStyle(this)">Đầm midi xám thắt eo</span>
+            <span class="chip" onclick="pickStyle(this)">Vest beige + quần trắng</span>
+            <span class="chip" onclick="pickStyle(this)">Áo peplum trắng + váy đen</span>
+            <span class="chip" onclick="pickStyle(this)">Jumpsuit navy hiện đại</span>
+            <span class="chip" onclick="pickStyle(this)">Sơ mi lụa trắng + culottes</span>
+            <span class="chip" onclick="pickStyle(this)">Set tweed hồng pastel</span>
+            <span class="chip" onclick="pickStyle(this)">Đầm suông be vàng sang trọng</span>
+            <span class="chip" onclick="pickStyle(this)">Sơ mi satin champagne + đen</span>
+            <span class="chip" onclick="pickStyle(this)">Cổ lọ + blazer camel</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Yêu cầu thêm (tuỳ chọn)</label>
+          <textarea class="form-textarea" id="s1Extra" rows="2" placeholder="VD: Nền Landmark 81, hoàng hôn..."></textarea>
+        </div>
+        <button class="btn btn-gold" id="s1Btn" onclick="genStep1()" disabled>✨ Tạo ảnh Business</button>
+        <div class="error-msg" id="s1Err"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-right">
+    <div class="card" style="position:relative">
+      <div class="card-hdr"><span class="card-title">🖼️ Kết quả</span></div>
+      <div class="card-body">
+        <div class="result-area" id="s1Result">
+          <div class="result-placeholder"><div class="result-placeholder-icon">🏢</div><div>Ảnh sẽ hiển thị ở đây</div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-out" id="s1SaveLib" onclick="saveToCharLib()" style="display:none">💾 Lưu thư viện</button>
+          <button class="btn btn-next" id="s1Next" onclick="useStep1AndGoStep2()" style="display:none">Tiếp → Ghép template</button>
+        </div>
+      </div>
+      <div class="loading-overlay" id="s1Load"><div class="spinner"></div><div class="loading-text">AI đang tạo ảnh...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== STEP 2 ====== -->
+<div class="step-panel" id="sp2">
+  <div class="col-left">
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">🧩 Ghép vào Template</span><span class="card-badge">Bước 2</span></div>
+      <div class="card-body">
+        <div class="info-box"><b>Chọn nhân vật</b> (từ Bước 1 hoặc thư viện) + <b>chọn template</b> → AI xoá phông → ghép vào poster. Tốn 2 lần gọi API.</div>
+
+        <div class="form-group">
+          <label class="form-label">① Ảnh nhân vật</label>
+          <div class="upload-zone" id="s2SubjectUpload" style="padding:12px;min-height:auto">
+            <div style="text-align:center;color:var(--text-muted);font-size:12px">Chưa có — tạo ở Bước 1 hoặc chọn từ thư viện bên trái</div>
+            <button class="rm" onclick="event.stopPropagation();clearUpload('s2Subject')">&times;</button>
+          </div>
+          <div style="margin-top:6px"><button class="btn btn-out" onclick="document.getElementById('s2SubjectFile').click()" style="font-size:11px">📷 Upload ảnh khác</button></div>
+          <input type="file" id="s2SubjectFile" accept="image/*" style="display:none" onchange="doUpload(this,'s2Subject')">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">② Template poster/banner</label>
+          <div class="upload-zone" id="s2TplUpload" style="padding:12px;min-height:auto">
+            <div style="text-align:center;color:var(--text-muted);font-size:12px">Chưa có — chọn từ thư viện bên trái hoặc upload</div>
+            <button class="rm" onclick="event.stopPropagation();clearUpload('s2Tpl')">&times;</button>
+          </div>
+          <div style="margin-top:6px"><button class="btn btn-out" onclick="document.getElementById('s2TplFile').click()" style="font-size:11px">🎨 Upload template</button></div>
+          <input type="file" id="s2TplFile" accept="image/*" style="display:none" onchange="doUpload(this,'s2Tpl')">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">③ Thay đổi thêm (tuỳ chọn)</label>
+          <textarea class="form-textarea" id="s2Extra" rows="2" placeholder="VD: Đặt người ở giữa, thay tiêu đề..."></textarea>
+        </div>
+
+        <button class="btn btn-gold" id="s2Btn" onclick="genStep2()" disabled>✨ Xoá phông & Ghép</button>
+        <div class="error-msg" id="s2Err"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-right">
+    <div class="card" style="position:relative">
+      <div class="card-hdr"><span class="card-title">🖼️ Kết quả ghép</span></div>
+      <div class="card-body">
+        <div class="result-area" id="s2Result">
+          <div class="result-placeholder"><div class="result-placeholder-icon">🧩</div><div>Poster sẽ hiển thị ở đây</div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-next" id="s2Next" onclick="useStep2AndGoStep3()" style="display:none">Tiếp → Chỉnh sửa & Xuất</button>
+        </div>
+      </div>
+      <div class="loading-overlay" id="s2Load"><div class="spinner"></div><div class="loading-text">AI đang xử lý...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== STEP 3 ====== -->
+<div class="step-panel" id="sp3">
+  <div class="col-left">
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">✏️ Chỉnh sửa nội dung</span><span class="card-badge">Bước 3</span></div>
+      <div class="card-body">
+        <div class="info-box"><b>Chỉnh sửa text</b> trên ảnh poster — đổi SĐT, tiêu đề, lương... Hoặc upload ảnh bất kỳ để chỉnh.</div>
+        <div class="upload-zone" id="s3Upload" style="padding:12px;min-height:auto">
+          <div style="text-align:center;color:var(--text-muted);font-size:12px">Chưa có ảnh — sẽ tự nhận từ Bước 2 hoặc upload</div>
+          <button class="rm" onclick="event.stopPropagation();clearUpload('s3')">&times;</button>
+        </div>
+        <div style="margin-top:6px"><button class="btn btn-out" onclick="document.getElementById('s3File').click()" style="font-size:11px">🖼️ Upload ảnh khác</button></div>
+        <input type="file" id="s3File" accept="image/*" style="display:none" onchange="doUpload(this,'s3')">
+
+        <div class="form-group" style="margin-top:16px">
+          <label class="form-label">Yêu cầu chỉnh sửa</label>
+          <textarea class="form-textarea" id="s3Prompt" rows="4" placeholder="VD: Đổi SĐT thành 0909.xxx.xxx, lương thành 10-25tr..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chỉnh nhanh</label>
+          <div class="chips">
+            <span class="chip" onclick="appendEdit('Thay số điện thoại thành ')">📞 SĐT</span>
+            <span class="chip" onclick="appendEdit('Thay tiêu đề thành ')">📝 Tiêu đề</span>
+            <span class="chip" onclick="appendEdit('Thay mức lương thành ')">💰 Lương</span>
+            <span class="chip" onclick="appendEdit('Thêm dòng: ')">➕ Thêm</span>
+            <span class="chip" onclick="appendEdit('Xóa dòng: ')">🗑️ Xóa</span>
+            <span class="chip" onclick="appendEdit('Thay địa chỉ thành ')">📍 Địa chỉ</span>
+          </div>
+        </div>
+        <button class="btn btn-gold" id="s3Btn" onclick="genStep3()" disabled>✨ Chỉnh sửa ảnh</button>
+        <div class="error-msg" id="s3Err"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-right">
+    <div class="card" style="position:relative">
+      <div class="card-hdr"><span class="card-title">🖼️ Kết quả</span></div>
+      <div class="card-body">
+        <div class="result-area" id="s3Result">
+          <div class="result-placeholder"><div class="result-placeholder-icon">✏️</div><div>Ảnh chỉnh sửa hiển thị ở đây</div></div>
+        </div>
+      </div>
+      <div class="loading-overlay" id="s3Load"><div class="spinner"></div><div class="loading-text">AI đang chỉnh sửa...</div></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ================================================================
+// STATE
+// ================================================================
+var imageData = {};
+var imageType = {};
+var bizStyle = '';
+var currentStep = 1;
+var charLibrary = [];
+var tplLibrary = [];
+var histLibrary = [];
+var step1ResultUrl = null;
+var step2ResultUrl = null;
+
+var MODEL_MAIN = 'gemini-3.1-flash-image-preview';
+var MODEL_FALLBACK = 'gemini-2.0-flash-preview-image-generation';
+
+// ================================================================
+// API KEY
+// ================================================================
+var apiKeyInput = document.getElementById('apiKey');
+var apiDot = document.getElementById('apiDot');
+
+apiKeyInput.addEventListener('input', function() {
+  apiDot.classList.toggle('on', apiKeyInput.value.trim().length > 10);
+  refreshBtns();
+});
+
+var savedKey = localStorage.getItem('ghome_gemini_key');
+if (savedKey) apiKeyInput.value = savedKey;
+if (apiKeyInput.value.trim().length > 10) apiDot.classList.add('on');
+
+apiKeyInput.addEventListener('change', function() {
+  localStorage.setItem('ghome_gemini_key', apiKeyInput.value.trim());
+});
+
+// ================================================================
+// TOAST
+// ================================================================
+var statusLog = document.createElement('div');
+statusLog.className = 'status-log';
+document.body.appendChild(statusLog);
+
+function toast(msg, type) {
+  var t = document.createElement('div');
+  t.className = 'status-toast ' + (type || '');
+  t.textContent = msg;
+  statusLog.appendChild(t);
+  setTimeout(function() { t.style.opacity = '0'; setTimeout(function() { t.remove(); }, 300); }, 4000);
+}
+
+// ================================================================
+// STEP NAVIGATION
+// ================================================================
+function goStep(n) {
+  currentStep = n;
+  for (var i = 1; i <= 3; i++) {
+    document.getElementById('sp' + i).classList.toggle('active', i === n);
+    var si = document.getElementById('si' + i);
+    si.classList.toggle('active', i === n);
+    si.classList.toggle('done', i < n);
+  }
+  document.getElementById('sc1').classList.toggle('done', n > 1);
+  document.getElementById('sc2').classList.toggle('done', n > 2);
+  refreshBtns();
+}
+
+// ================================================================
+// IMAGE UPLOAD — GENERIC
+// ================================================================
+function doUpload(input, prefix) {
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var dataUrl = e.target.result;
+    imageData[prefix] = dataUrl.split(',')[1];
+    imageType[prefix] = file.type;
+    var zone = document.getElementById(prefix + 'Upload');
+    zone.classList.add('has-image');
+    zone.innerHTML = '<img src="' + dataUrl + '" alt="img"><button class="rm" onclick="event.stopPropagation();clearUpload(\'' + prefix + '\')">&times;</button>';
+    refreshBtns();
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearUpload(prefix) {
+  imageData[prefix] = null;
+  imageType[prefix] = null;
+  var zone = document.getElementById(prefix + 'Upload');
+  zone.classList.remove('has-image');
+  zone.innerHTML = '<div style="text-align:center;color:var(--text-muted);font-size:12px">Chưa có ảnh</div><button class="rm" onclick="event.stopPropagation();clearUpload(\'' + prefix + '\')">&times;</button>';
+  refreshBtns();
+}
+
+function setImageFromUrl(prefix, dataUrl) {
+  imageData[prefix] = dataUrl.split(',')[1];
+  imageType[prefix] = (dataUrl.match(/data:(.*?);/) || [])[1] || 'image/png';
+  var zone = document.getElementById(prefix + 'Upload');
+  zone.classList.add('has-image');
+  zone.innerHTML = '<img src="' + dataUrl + '" alt="img"><button class="rm" onclick="event.stopPropagation();clearUpload(\'' + prefix + '\')">&times;</button>';
+  refreshBtns();
+}
+
+function refreshBtns() {
+  var hasKey = apiKeyInput.value.trim().length > 10;
+  document.getElementById('s1Btn').disabled = !(hasKey && imageData.s1);
+  document.getElementById('s2Btn').disabled = !(hasKey && imageData.s2Subject && imageData.s2Tpl);
+  document.getElementById('s3Btn').disabled = !(hasKey && imageData.s3);
+}
+
+// ================================================================
+// STYLE PICKER
+// ================================================================
+function pickStyle(chip) {
+  document.querySelectorAll('#sp1 .chip').forEach(function(c) { c.classList.remove('on'); });
+  chip.classList.add('on');
+  bizStyle = chip.textContent;
+}
+
+function appendEdit(txt) {
+  var ta = document.getElementById('s3Prompt');
+  ta.value += (ta.value ? '\n' : '') + txt;
+  ta.focus();
+}
+
+// ================================================================
+// LIBRARIES (localStorage)
+// ================================================================
+function loadLibraries() {
+  try { charLibrary = JSON.parse(localStorage.getItem('ghome_chars') || '[]'); } catch(e) { charLibrary = []; }
+  try { tplLibrary = JSON.parse(localStorage.getItem('ghome_tpls') || '[]'); } catch(e) { tplLibrary = []; }
+  try { histLibrary = JSON.parse(localStorage.getItem('ghome_hist') || '[]'); } catch(e) { histLibrary = []; }
+  renderLibrary('char');
+  renderLibrary('tpl');
+  renderLibrary('hist');
+}
+
+function saveLibraries(which) {
+  if (which === 'char') localStorage.setItem('ghome_chars', JSON.stringify(charLibrary));
+  if (which === 'tpl') localStorage.setItem('ghome_tpls', JSON.stringify(tplLibrary));
+  if (which === 'hist') localStorage.setItem('ghome_hist', JSON.stringify(histLibrary));
+}
+
+function renderLibrary(which) {
+  var lib = which === 'char' ? charLibrary : which === 'tpl' ? tplLibrary : histLibrary;
+  var grid = document.getElementById(which + 'Grid');
+  var empty = document.getElementById(which + 'Empty');
+  var count = document.getElementById(which + 'Count');
+  count.textContent = lib.length;
+  empty.style.display = lib.length ? 'none' : 'block';
+  grid.innerHTML = '';
+  for (var i = 0; i < lib.length; i++) {
+    var div = document.createElement('div');
+    div.className = 'sb-thumb';
+    div.setAttribute('data-idx', i);
+    div.setAttribute('data-lib', which);
+    div.innerHTML = '<img src="' + lib[i] + '"><button class="del" onclick="event.stopPropagation();delFromLib(\'' + which + '\',' + i + ')">&times;</button>';
+    div.onclick = (function(w, idx) { return function() { selectFromLib(w, idx); }; })(which, i);
+    grid.appendChild(div);
+  }
+}
+
+function selectFromLib(which, idx) {
+  var lib = which === 'char' ? charLibrary : which === 'tpl' ? tplLibrary : histLibrary;
+  var url = lib[idx];
+  if (!url) return;
+
+  document.querySelectorAll('.sb-thumb').forEach(function(t) { t.classList.remove('selected'); });
+  var thumbs = document.getElementById(which + 'Grid').children;
+  if (thumbs[idx]) thumbs[idx].classList.add('selected');
+
+  if (which === 'char') {
+    setImageFromUrl('s2Subject', url);
+    if (currentStep === 1) goStep(2);
+    toast('Đã chọn nhân vật!', 'success');
+  } else if (which === 'tpl') {
+    setImageFromUrl('s2Tpl', url);
+    if (currentStep === 1) goStep(2);
+    toast('Đã chọn template!', 'success');
+  } else if (which === 'hist') {
+    setImageFromUrl('s3', url);
+    goStep(3);
+    toast('Đã chọn ảnh từ lịch sử!', 'success');
+  }
+}
+
+function delFromLib(which, idx) {
+  var lib = which === 'char' ? charLibrary : which === 'tpl' ? tplLibrary : histLibrary;
+  lib.splice(idx, 1);
+  if (which === 'char') charLibrary = lib;
+  else if (which === 'tpl') tplLibrary = lib;
+  else histLibrary = lib;
+  saveLibraries(which);
+  renderLibrary(which);
+}
+
+function addToLib(which, dataUrl) {
+  var lib = which === 'char' ? charLibrary : which === 'tpl' ? tplLibrary : histLibrary;
+  if (lib.length >= 20) lib.shift();
+  lib.push(dataUrl);
+  saveLibraries(which);
+  renderLibrary(which);
+}
+
+function addTemplate(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    addToLib('tpl', e.target.result);
+    toast('Template đã lưu!', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveToCharLib() {
+  if (!step1ResultUrl) return;
+  addToLib('char', step1ResultUrl);
+  toast('Đã lưu vào thư viện nhân vật!', 'success');
+}
+
+// ================================================================
+// PIPELINE FLOW HELPERS
+// ================================================================
+function useStep1AndGoStep2() {
+  if (!step1ResultUrl) return;
+  setImageFromUrl('s2Subject', step1ResultUrl);
+  goStep(2);
+}
+
+function useStep2AndGoStep3() {
+  if (!step2ResultUrl) return;
+  setImageFromUrl('s3', step2ResultUrl);
+  goStep(3);
+}
+
+// ================================================================
+// SHOW RESULT
+// ================================================================
+function showError(id, msg) {
+  var el = document.getElementById(id);
+  el.textContent = '\u26a0\ufe0f ' + msg;
+  el.classList.add('show');
+  setTimeout(function() { el.classList.remove('show'); }, 8000);
+}
+
+function showResult(containerId, imgSrc, text) {
+  var c = document.getElementById(containerId);
+  if (imgSrc) {
+    c.innerHTML = '<img src="' + imgSrc + '" class="result-image" alt="Generated"><div class="result-actions"><button class="btn btn-dl" onclick="dlImg(this)">\u2b07\ufe0f T\u1ea3i \u1ea3nh</button><button class="btn btn-out" onclick="cpImg(this)">📋 Copy</button></div>' + (text ? '<p style="font-size:12px;color:var(--text-muted);margin-top:6px">' + text + '</p>' : '');
+  } else {
+    c.innerHTML = '<div style="text-align:center;color:var(--red-light)"><div style="font-size:40px;margin-bottom:8px">\u26a0\ufe0f</div><div>AI kh\u00f4ng tr\u1ea3 v\u1ec1 \u1ea3nh. ' + (text || 'H\u00e3y th\u1eed l\u1ea1i.') + '</div></div>';
+  }
+}
+
+function dlImg(btn) {
+  var img = btn.closest('.result-area').querySelector('.result-image');
+  if (!img) return;
+  var a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'ghome_' + Date.now() + '.png';
+  a.click();
+}
+
+function cpImg(btn) {
+  var img = btn.closest('.result-area').querySelector('.result-image');
+  if (!img) return;
+  fetch(img.src).then(function(r) { return r.blob(); }).then(function(blob) {
+    return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+  }).then(function() {
+    btn.textContent = '\u2705 OK!';
+    setTimeout(function() { btn.textContent = '📋 Copy'; }, 2000);
+  }).catch(function() {
+    btn.textContent = '\u274c L\u1ed7i';
+    setTimeout(function() { btn.textContent = '📋 Copy'; }, 2000);
+  });
+}
+
+// ================================================================
+// GEMINI API — COPY NGUYÊN XI TỪ BẢN V1 ĐÃ CHẠY THÀNH CÔNG
+// Không thay đổi bất kỳ dòng nào
+// ================================================================
+function callGemini(prompt, imageBase64, imageMime) {
+  var apiKey = apiKeyInput.value.trim();
+  var model = MODEL_MAIN;
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + apiKey;
+
+  var parts = [{ text: prompt }];
+
+  if (imageBase64) {
+    parts.push({
+      inline_data: {
+        mime_type: imageMime,
+        data: imageBase64
+      }
+    });
+  }
+
+  var body = {
+    contents: [{ parts: parts }],
+    generationConfig: {
+      responseModalities: ["TEXT", "IMAGE"]
+    }
+  };
+
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function(res) {
+    if (!res.ok) {
+      return res.json().catch(function() { return {}; }).then(function(errData) {
+        throw new Error((errData.error && errData.error.message) || ('Lỗi API: ' + res.status));
+      });
+    }
+    return res.json();
+  }).then(function(data) {
+    return parseGeminiResponse(data);
+  });
+}
+
+function callGemini2Images(prompt, img1Base64, img1Mime, img2Base64, img2Mime) {
+  var apiKey = apiKeyInput.value.trim();
+  var model = MODEL_MAIN;
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + apiKey;
+
+  var parts = [
+    { text: prompt },
+    { inline_data: { mime_type: img1Mime, data: img1Base64 } },
+    { inline_data: { mime_type: img2Mime, data: img2Base64 } }
+  ];
+
+  var body = {
+    contents: [{ parts: parts }],
+    generationConfig: {
+      responseModalities: ["TEXT", "IMAGE"]
+    }
+  };
+
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function(res) {
+    if (!res.ok) {
+      return res.json().catch(function() { return {}; }).then(function(errData) {
+        throw new Error((errData.error && errData.error.message) || ('Lỗi API: ' + res.status));
+      });
+    }
+    return res.json();
+  }).then(function(data) {
+    return parseGeminiResponse(data);
+  });
+}
+
+function callGeminiFallback(prompt, imageBase64, imageMime) {
+  var apiKey = apiKeyInput.value.trim();
+  var model = MODEL_FALLBACK;
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + apiKey;
+
+  var parts = [{ text: prompt }];
+  if (imageBase64) {
+    parts.push({ inline_data: { mime_type: imageMime, data: imageBase64 } });
+  }
+
+  var body = {
+    contents: [{ parts: parts }],
+    generationConfig: {
+      responseModalities: ["TEXT", "IMAGE"]
+    }
+  };
+
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function(res) {
+    if (!res.ok) {
+      return res.json().catch(function() { return {}; }).then(function(errData) {
+        throw new Error((errData.error && errData.error.message) || ('Lỗi API fallback: ' + res.status));
+      });
+    }
+    return res.json();
+  }).then(function(data) {
+    return parseGeminiResponse(data);
+  });
+}
+
+function parseGeminiResponse(data) {
+  var resultImage = null;
+  var resultText = '';
+  if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+    var parts = data.candidates[0].content.parts;
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (part.inlineData || part.inline_data) {
+        var imgData = part.inlineData || part.inline_data;
+        resultImage = 'data:' + (imgData.mimeType || imgData.mime_type) + ';base64,' + imgData.data;
+      }
+      if (part.text) {
+        resultText += part.text;
+      }
+    }
+  }
+  return { image: resultImage, text: resultText };
+}
+
+function callWithFallback(prompt, imageBase64, imageMime) {
+  toast('\u23f3 \u0110ang g\u1ecdi AI...', '');
+  return callGemini(prompt, imageBase64, imageMime).then(function(result) {
+    if (!result.image) {
+      toast('\u26a0\ufe0f Kh\u00f4ng tr\u1ea3 \u1ea3nh \u2192 th\u1eed d\u1ef1 ph\u00f2ng...', 'warn');
+      return callGeminiFallback(prompt, imageBase64, imageMime);
+    }
+    toast('\u2705 Ho\u00e0n t\u1ea5t!', 'success');
+    return result;
+  }).catch(function(err) {
+    toast('\u26a0\ufe0f L\u1ed7i \u2192 th\u1eed d\u1ef1 ph\u00f2ng...', 'warn');
+    return callGeminiFallback(prompt, imageBase64, imageMime).catch(function(err2) {
+      throw new Error('C\u1ea3 2 model l\u1ed7i. ' + err.message);
+    });
+  });
+}
+
+// ================================================================
+// STEP 1 — TẠO ẢNH BUSINESS
+// ================================================================
+function genStep1() {
+  var load = document.getElementById('s1Load');
+  load.classList.add('active');
+  document.getElementById('s1Err').classList.remove('show');
+
+  var style = bizStyle || 'vest \u0111en sang tr\u1ecdng';
+  var extra = document.getElementById('s1Extra').value.trim();
+
+  var prompt = 'You are a top-tier portrait photographer specializing in premium Vietnamese real estate agent headshots in Ho Chi Minh City.\n\n'
+    + 'TASK: Transform the uploaded person photo into a polished real estate consultant portrait.\n\n'
+    + 'SUBJECT EXPRESSION & DEMEANOR (CRITICAL):\n'
+    + '- Warm, approachable smile \u2014 NOT stiff or overly serious, NOT goofy or silly\n'
+    + '- Think: a luxury real estate consultant who makes clients feel welcomed and confident\n'
+    + '- Friendly eyes, natural relaxed smile, slight head tilt conveying openness\n'
+    + '- Body language: confident but inviting\n'
+    + '- Overall vibe: trustworthy, knowledgeable, personable\n\n'
+    + 'OUTFIT:\n- ' + style + '\n- Clothes crisp, well-fitted\n- Subtle accessories only\n\n'
+    + 'BACKGROUND & SETTING:\n'
+    + '- A REAL luxury real estate scene in Ho Chi Minh City\n'
+    + '- Examples: high-rise lobby, Landmark 81 skyline at golden hour, showroom, rooftop terrace, premium condo\n\n'
+    + 'PHOTOGRAPHY STYLE:\n- Professional golden hour warmth\n- Shallow depth of field, bokeh\n- Ultra sharp, photorealistic, magazine-quality\n\n'
+    + 'ABSOLUTE RULE: Do NOT include ANY text, letters, numbers, watermarks, logos anywhere. ZERO text.\n'
+    + (extra ? 'Additional: ' + extra + '\n' : '')
+    + '\nGenerate the image now. Output ONLY the image, no text response.';
+
+  callWithFallback(prompt, imageData.s1, imageType.s1).then(function(result) {
+    step1ResultUrl = result.image;
+    showResult('s1Result', result.image, result.text);
+    if (result.image) {
+      document.getElementById('s1SaveLib').style.display = '';
+      document.getElementById('s1Next').style.display = '';
+      addToLib('hist', result.image);
+    }
+  }).catch(function(err) {
+    showError('s1Err', err.message);
+  }).finally(function() {
+    load.classList.remove('active');
+  });
+}
+
+// ================================================================
+// STEP 2 — XOÁ PHÔNG + GHÉP TEMPLATE
+// ================================================================
+function genStep2() {
+  var load = document.getElementById('s2Load');
+  var loadText = load.querySelector('.loading-text');
+  load.classList.add('active');
+  document.getElementById('s2Err').classList.remove('show');
+
+  var extraPrompt = document.getElementById('s2Extra').value.trim();
+
+  loadText.textContent = 'B\u01b0\u1edbc 1/2 \u2014 Xo\u00e1 ph\u00f4ng...';
+  toast('\ud83d\udd0d B\u01b0\u1edbc 1: Xo\u00e1 ph\u00f4ng...', '');
+
+  var removeBgPrompt = 'Remove the background from this image completely. Keep ONLY the person/people. Replace background with pure solid white (#FFFFFF). Keep full body, clothing, pose, face exactly. Output clean cutout on white background. Generate image only, NO text.';
+
+  callWithFallback(removeBgPrompt, imageData.s2Subject, imageType.s2Subject).then(function(step1) {
+    if (!step1.image) throw new Error('Kh\u00f4ng th\u1ec3 xo\u00e1 ph\u00f4ng.');
+
+    var removedBase64 = step1.image.split(',')[1];
+    var removedMime = (step1.image.match(/data:(.*?);/) || [])[1] || 'image/png';
+
+    loadText.textContent = 'B\u01b0\u1edbc 2/2 \u2014 Gh\u00e9p v\u00e0o template...';
+    toast('\ud83c\udfa8 B\u01b0\u1edbc 2: Gh\u00e9p...', '');
+
+    var compositePrompt = 'You are an expert graphic designer for Vietnamese real estate marketing.\n\n'
+      + 'TASK: Merge two images into one professional marketing poster.\n\n'
+      + 'IMAGE 1 (first attached): Person cutout on white background \u2014 SUBJECT.\n'
+      + 'IMAGE 2 (second attached): Marketing template/poster from Global Homes \u2014 TEMPLATE.\n\n'
+      + 'INSTRUCTIONS:\n'
+      + '1. Place person from IMAGE 1 INTO IMAGE 2, replacing existing people\n'
+      + '2. KEEP from template: logo, layout, colors, ALL text, branding, background\n'
+      + '3. Size and position naturally\n'
+      + '4. Match lighting, shadows, color tone\n'
+      + '5. Professional poster result\n'
+      + (extraPrompt ? '6. Extra: ' + extraPrompt + '\n' : '')
+      + '\nGenerate image only. NO text response.';
+
+    return callGemini2Images(compositePrompt, removedBase64, removedMime, imageData.s2Tpl, imageType.s2Tpl);
+  }).then(function(step2) {
+    step2ResultUrl = step2.image;
+    showResult('s2Result', step2.image, step2.text);
+    if (step2.image) {
+      document.getElementById('s2Next').style.display = '';
+      addToLib('hist', step2.image);
+    }
+  }).catch(function(err) {
+    showError('s2Err', err.message);
+  }).finally(function() {
+    load.classList.remove('active');
+    loadText.textContent = 'AI \u0111ang x\u1eed l\u00fd...';
+  });
+}
+
+// ================================================================
+// STEP 3 — CHỈNH SỬA NỘI DUNG
+// ================================================================
+function genStep3() {
+  var load = document.getElementById('s3Load');
+  load.classList.add('active');
+  document.getElementById('s3Err').classList.remove('show');
+
+  var changes = document.getElementById('s3Prompt').value.trim();
+
+  var prompt = 'You are an expert at editing marketing images for Vietnamese real estate.\n\n'
+    + 'TASK: Edit the attached marketing image. Keep ALL design, layout, images \u2014 ONLY change text as requested.\n\n'
+    + 'CHANGES:\n' + (changes || 'Recreate sharper, keep content') + '\n\n'
+    + 'IMPORTANT:\n- Keep logo, people, background, layout\n- Only change text\n- Similar font\n- Sharp output\n\nGenerate image only. NO text response.';
+
+  callWithFallback(prompt, imageData.s3, imageType.s3).then(function(result) {
+    showResult('s3Result', result.image, result.text);
+    if (result.image) addToLib('hist', result.image);
+  }).catch(function(err) {
+    showError('s3Err', err.message);
+  }).finally(function() {
+    load.classList.remove('active');
+  });
+}
+
+// ================================================================
+// DRAG & DROP
+// ================================================================
+document.querySelectorAll('.upload-zone').forEach(function(zone) {
+  zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.style.borderColor = 'var(--gold)'; });
+  zone.addEventListener('dragleave', function() { zone.style.borderColor = ''; });
+  zone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    zone.style.borderColor = '';
+    var file = e.dataTransfer.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    var prefix = zone.id.replace('Upload', '');
+    var dt = new DataTransfer();
+    dt.items.add(file);
+    var fakeInput = { files: dt.files };
+    doUpload(fakeInput, prefix);
+  });
+});
+
+// ================================================================
+// INIT
+// ================================================================
+loadLibraries();
+refreshBtns();
+</script>
+</body>
+</html>
